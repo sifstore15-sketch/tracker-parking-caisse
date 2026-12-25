@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracker Parking - V2.1 (Calibré YHD-58E 48 mm)</title>
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Tracker Parking" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1a1f2c;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --success: #22c55e;
+        --success-hover: #16a34a;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+        --border: #334155;
+      }
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
+
+    .container { max-width: 1080px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+    header h1 { margin: 0; font-size: 1.35rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+      cursor: pointer;
+    }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .sync-dot.on { background: var(--success); }
+    .sync-dot.err { background: var(--danger); }
+    .sync-dot.wait { background: var(--warning); }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      width: auto;
+      padding: 9px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    h2 { margin: 0 0 12px; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      background: var(--bg);
+      color: var(--text);
+    }
+    textarea { font-family: monospace; font-size: 0.82rem; min-height: 92px; resize: vertical; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .checkbox-row input { width: auto; margin: 0; cursor: pointer; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 14px;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      width: auto;
+    }
+    .btn-success:hover { background: var(--success-hover); }
+
+    .btn-small {
+      width: auto;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      background: var(--card);
+    }
+
+    .btn-export {
+      width: auto;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--success);
+      color: #fff;
+      border: none;
+    }
+    .btn-export:hover { background: var(--success-hover); }
+
+    .btn-danger {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      background: transparent;
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box { background: var(--bg); padding: 12px; border-radius: 8px; text-align: center; border: 1px solid var(--border); }
+    .stat-box .val { font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+    .stat-box .lbl { font-size: 0.78rem; color: var(--muted); }
+
+    .modes-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .mode-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+
+    .abo-quick-box {
+      background: var(--bg);
+      border: 1px dashed var(--primary);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 3px 7px; border-radius: 99px; font-size: 0.74rem; background: var(--bg); border: 1px solid var(--border); white-space: nowrap; display: inline-block; }
+    .badge-ok { color: var(--success); border-color: var(--success); }
+    .badge-wait { color: var(--warning); border-color: var(--warning); }
+    .badge-exp { color: var(--danger); border-color: var(--danger); }
+    .badge-abo { color: var(--primary); border-color: var(--primary); font-weight: 600; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .preview-box {
+      background: #fff;
+      color: #000;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 10px 8px;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      max-width: 220px;
+      margin: 0 auto;
+    }
+
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.4; margin-top: 6px; }
+
+    /* ZONE TICKET CALIBRÉE YHD-58E (largeur imprimable réelle : 48 mm) */
+    #ticket-print {
+      display: none;
+      width: 48mm;
+      padding: 1mm 0.5mm 3mm;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000;
+      background: #fff;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      -webkit-font-smoothing: none;
+    }
+    .t-center { text-align: center; }
+    .t-bold { font-weight: 800; }
+    .t-big { font-size: 14.5px; font-weight: 900; letter-spacing: 0.2px; }
+    .t-line { border-top: 1.5px dashed #000; margin: 5px 0; }
+    .t-cut {
+      border-top: 2px dashed #000;
+      margin: 9px 0 5px;
+      padding-top: 4px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .t-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px;
+      margin: 1px 0;
+    }
+    .t-row span:last-child { text-align: right; }
+
+    @media print {
+      @page { size: 58mm auto; margin: 0; }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .no-print { display: none !important; }
+      #ticket-print {
+        display: block !important;
+        width: 48mm !important;
+        margin: 0 auto !important;
+        color: #000 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container no-print">
+    <header>
+      <h1>
+        <img src="./icon-192.png" alt="P" style="width:26px;height:26px;border-radius:6px;" />
+        <span id="app-title-text">Tracker Parking</span>
+        <span style="font-size:0.78rem;color:var(--muted);font-weight:normal;">V2.1 (YHD-58E)</span>
+      </h1>
+      <div class="header-actions">
+        <button class="sync-pill" onclick="ouvrirSyncModal()" title="Configurer le suivi à distance Firebase">
+          <span class="sync-dot" id="sync-dot"></span>
+          <span id="sync-label">Local</span>
+        </button>
+        <button class="btn-export" onclick="exporterCSV()">Exporter Excel (CSV)</button>
+        <button class="btn-small" onclick="resetJour()">Réinitialiser la caisse</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-btn-caisse" onclick="ouvrirOnglet('caisse')">Caisse &amp; Passages</button>
+      <button class="tab-btn" id="tab-btn-abonnes" onclick="ouvrirOnglet('abonnes')">Abonnés (<span id="abo-count-tab">0</span>)</button>
+    </div>
+
+    <!-- ONGLET CAISSE & PASSAGES -->
+    <div class="tab-panel active" id="panel-caisse">
+      <div class="stats">
+        <div class="stat-box">
+          <div class="val" id="stat-present">0</div>
+          <div class="lbl">Véhicules présents</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="stat-out">0</div>
+          <div class="lbl">Sorties validées</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="stat-paid" style="color:var(--success);">0 F</div>
+          <div class="lbl">Encaissé (Passages)</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="stat-pending" style="color:var(--warning);">0 F</div>
+          <div class="lbl">À payer au matin</div>
+        </div>
+      </div>
+
+      <div class="modes-bar" id="modes-summary"></div>
+
+      <div class="grid">
+        <!-- FORMULAIRE D'ENTRÉE -->
+        <div class="card">
+          <h2>Nouvelle entrée</h2>
+
+          <div class="abo-quick-box">
+            <label for="quick-abo" style="margin-top:0;color:var(--primary);font-weight:600;">Entrée rapide Abonné (0 F / nuit)</label>
+            <select id="quick-abo" onchange="remplirDepuisAbonne()">
+              <option value="">-- Client de passage normal --</option>
+            </select>
+          </div>
+
+          <label for="cat">Catégorie de véhicule</label>
+          <select id="cat" onchange="majTarif()">
+            <optgroup label="Trois roues">
+              <option value="Saloni (Trois roues)" data-price="300">Saloni (300 F / nuit)</option>
+              <option value="Cargo (Trois roues)" data-price="500">Cargo (500 F / nuit)</option>
+            </optgroup>
+            <optgroup label="Autres">
+              <option value="Moto" data-price="300">Moto (300 F / nuit)</option>
+            </optgroup>
+          </select>
+
+          <label for="plaque">Plaque / Nom du chauffeur</label>
+          <input type="text" id="plaque" placeholder="Ex: AB 1234 CI ou Moussa" oninput="majApercu()" />
+
+          <label for="client-tel">Téléphone du client (affiché uniquement sur la souche)</label>
+          <input type="tel" id="client-tel" placeholder="Ex: 07 00 00 00 00 (optionnel)" oninput="majApercu()" />
+
+          <label for="tarif">Tarif par nuit (F CFA)</label>
+          <input type="number" id="tarif" value="300" min="0" oninput="majApercu()" />
+
+          <label for="paiement">Mode de paiement</label>
+          <select id="paiement" onchange="majApercu()">
+            <option value="Espèces" selected>Espèces</option>
+            <option value="Wave">Wave</option>
+            <option value="Orange Money">Orange Money</option>
+            <option value="MTN MoMo">MTN MoMo</option>
+            <option value="Moov Money">Moov Money</option>
+            <option value="Au matin">À payer au matin</option>
+          </select>
+
+          <label for="footer-msg">Petit message en bas du ticket</label>
+          <input type="text" id="footer-msg" placeholder="Ex: Merci de votre confiance !" oninput="sauverConfig(); majApercu();" />
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="with-stub" checked onchange="sauverConfig(); majApercu();" />
+            <span>Ajouter la souche détachable pour la guérite</span>
+          </label>
+
+          <button class="btn-primary" id="btn-submit-entry" onclick="ajouterEntree(true)">Enregistrer &amp; Imprimer Ticket</button>
+          <button class="btn-small" style="width:100%;margin-top:8px;" onclick="ajouterEntree(false)">Enregistrer sans imprimer</button>
+        </div>
+
+        <!-- APERÇU TICKET 58 MM -->
+        <div class="card">
+          <h2>Aperçu Ticket 58 mm</h2>
+          <div class="preview-box" id="ticket-preview"></div>
+        </div>
+      </div>
+
+      <!-- VÉHICULES PRÉSENTS -->
+      <div class="card">
+        <h2>Véhicules présents <span class="badge" id="badge-present">0</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>Véhicule</th>
+                <th>Plaque / Chauffeur</th>
+                <th>Tél. (souche)</th>
+                <th>Entrée</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-present"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- HISTORIQUE SORTIES -->
+      <div class="card">
+        <h2>Sorties validées <span class="badge" id="badge-out">0</span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>Véhicule</th>
+                <th>Plaque / Chauffeur</th>
+                <th>Durée</th>
+                <th>Montant</th>
+                <th>Paiement</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-out"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ONGLET ABONNÉS -->
+    <div class="tab-panel" id="panel-abonnes">
+      <div class="stats">
+        <div class="stat-box">
+          <div class="val" id="abo-stat-total">0</div>
+          <div class="lbl">Total abonnés</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="abo-stat-actif" style="color:var(--success);">0</div>
+          <div class="lbl">Actifs</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="abo-stat-soon" style="color:var(--warning);">0</div>
+          <div class="lbl">Expire bientôt (≤ 3 j)</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="abo-stat-exp" style="color:var(--danger);">0</div>
+          <div class="lbl">Expirés</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Ajouter un abonné</h2>
+        <div class="grid">
+          <div>
+            <label for="abo-nom">Nom du chauffeur</label>
+            <input type="text" id="abo-nom" placeholder="Ex: Koné Ibrahim" />
+
+            <label for="abo-plaque">Plaque / Identification</label>
+            <input type="text" id="abo-plaque" placeholder="Ex: AB 1234 CI" />
+
+            <label for="abo-cat">Catégorie de véhicule</label>
+            <select id="abo-cat">
+              <option value="Saloni (Trois roues)">Saloni (Trois roues)</option>
+              <option value="Cargo (Trois roues)">Cargo (Trois roues)</option>
+              <option value="Moto">Moto</option>
+            </select>
+
+            <label for="abo-tel">Téléphone</label>
+            <input type="tel" id="abo-tel" placeholder="Ex: 07 00 00 00 00" />
+          </div>
+          <div>
+            <label for="abo-montant">Montant de l'abonnement (F CFA)</label>
+            <input type="number" id="abo-montant" value="7500" min="0" />
+
+            <label for="abo-paiement">Mode de paiement</label>
+            <select id="abo-paiement">
+              <option value="Espèces" selected>Espèces</option>
+              <option value="Wave">Wave</option>
+              <option value="Orange Money">Orange Money</option>
+              <option value="MTN MoMo">MTN MoMo</option>
+              <option value="Moov Money">Moov Money</option>
+            </select>
+
+            <label for="abo-debut">Date de début</label>
+            <input type="date" id="abo-debut" onchange="calculerFinAbo()" />
+
+            <label for="abo-fin">Date d'expiration (+30 j par défaut)</label>
+            <input type="date" id="abo-fin" />
+          </div>
+        </div>
+        <div class="actions" style="margin-top:14px;">
+          <button class="btn-primary" style="margin-top:0;flex:1;" onclick="ajouterAbonne(true)">Enregistrer &amp; Imprimer Reçu</button>
+          <button class="btn-small" style="padding:10px 14px;" onclick="ajouterAbonne(false)">Enregistrer sans imprimer</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Liste des abonnés</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Chauffeur / Plaque</th>
+                <th>Catégorie</th>
+                <th>Téléphone</th>
+                <th>Validité</th>
+                <th>État</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-abonnes"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE DÉPART -->
+  <div class="modal-bg no-print" id="modal-depart">
+    <div class="modal">
+      <h2 id="modal-title">Valider le départ</h2>
+      <p id="modal-desc" style="font-size:0.9rem;color:var(--muted);margin:0 0 10px;"></p>
+
+      <div id="modal-extra-fields">
+        <label for="modal-nuits">Nombre de nuits</label>
+        <input type="number" id="modal-nuits" min="1" value="1" oninput="majTotalDepart()" />
+
+        <label for="modal-mode">Mode de paiement</label>
+        <select id="modal-mode">
+          <option value="Espèces">Espèces</option>
+          <option value="Wave">Wave</option>
+          <option value="Orange Money">Orange Money</option>
+          <option value="MTN MoMo">MTN MoMo</option>
+          <option value="Moov Money">Moov Money</option>
+        </select>
+
+        <div style="margin-top:12px;font-size:1.05rem;font-weight:700;">
+          Total : <span id="modal-total" style="color:var(--success);">0 F</span>
+        </div>
+      </div>
+
+      <button class="btn-primary" style="background:var(--success);" onclick="confirmerDepart(false)">Valider le départ (sans imprimer)</button>
+      <button class="btn-small" style="width:100%;margin-top:8px;" onclick="confirmerDepart(true)">Valider &amp; Imprimer un reçu</button>
+      <button class="btn-small" style="width:100%;margin-top:8px;" onclick="fermerModal()">Annuler</button>
+    </div>
+  </div>
+
+  <!-- MODALE SYNCHRO FIREBASE & NOM DU PARKING -->
+  <div class="modal-bg no-print" id="modal-sync">
+    <div class="modal">
+      <h2>Suivi à distance (Firebase)</h2>
+      <label for="cfg-parking-name">Nom du parking (affiché sur le ticket)</label>
+      <input type="text" id="cfg-parking-name" placeholder="Ex: PARKING CENTRAL" />
+
+      <label for="cfg-parking-code">Code unique du parking (pour relier PC et téléphone)</label>
+      <input type="text" id="cfg-parking-code" placeholder="Ex: parking-client-1" />
+      <div class="hint">Le PC de la guérite et le téléphone du patron doivent utiliser le <strong>même code</strong> et le même projet Firebase.</div>
+
+      <label for="cfg-fb-paste">Coller le bloc <code>firebaseConfig</code> (JSON ou JS)</label>
+      <textarea id="cfg-fb-paste" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+      <div class="hint">Copie l'objet <code>firebaseConfig = { ... }</code> depuis la console Firebase → Paramètres du projet → Vos applications Web.</div>
+
+      <div id="sync-status-msg" class="hint" style="margin-top:10px;font-weight:600;"></div>
+
+      <button class="btn-primary" onclick="sauverEtActiverSync()">Enregistrer &amp; Activer la synchro</button>
+      <button class="btn-danger" style="width:100%;margin-top:8px;" onclick="desactiverSync()">Passer en mode local uniquement</button>
+      <button class="btn-small" style="width:100%;margin-top:8px;" onclick="fermerSyncModal()">Fermer</button>
+    </div>
+  </div>
+
+  <!-- ZONE D'IMPRESSION 58 MM -->
+  <div id="ticket-print"></div>
+
+  <script>
+    const STORAGE_KEY = "tracker_parking_entries_v1";
+    const ABO_KEY = "tracker_parking_abonnes_v1";
+    const CFG_KEY = "tracker_parking_cfg_v1";
+    const SEQ_KEY = "tracker_parking_seq_v1";
+    const SYNC_KEY = "tracker_parking_sync_v2";
+
+    let entries = charger(STORAGE_KEY, []);
+    let abonnes = charger(ABO_KEY, []);
+    let cfg = charger(CFG_KEY, {
+      parkingName: "TRACKER PARKING",
+      footerMsg: "Merci de votre confiance. Conservez ce ticket.",
+      withStub: true
+    });
+    let syncCfg = charger(SYNC_KEY, {
+      enabled: false,
+      parkingCode: "parking-principal",
+      firebaseConfig: null
+    });
+    let seq = parseInt(localStorage.getItem(SEQ_KEY) || "1", 10);
+    let currentDepartId = null;
+
+    // État Firebase (chargé dynamiquement si configuré)
+    let fbUnsub = null;
+    let fbSetDoc = null;
+    let fbDocRef = null;
+    let isApplyingRemote = false;
+
+    function charger(key, def) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : def;
+      } catch (e) {
+        return def;
+      }
+    }
+
+    function sauver(pushRemote = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      localStorage.setItem(ABO_KEY, JSON.stringify(abonnes));
+      localStorage.setItem(SEQ_KEY, String(seq));
+      if (pushRemote && !isApplyingRemote && fbSetDoc && fbDocRef) {
+        pousserVersFirebase();
+      }
+    }
+
+    function sauverConfig() {
+      cfg.footerMsg = document.getElementById("footer-msg").value;
+      cfg.withStub = document.getElementById("with-stub").checked;
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtF(n) {
+      return (Number(n) || 0).toLocaleString("fr-FR") + " F";
+    }
+
+    function fmtDateHeure(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return "-";
+      const jj = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      return `${jj}/${mm} ${hh}:${mi}`;
+    }
+
+    function fmtDateFR(yyyyMmDd) {
+      if (!yyyyMmDd) return "-";
+      const [y, m, d] = yyyyMmDd.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function aujourdhuiISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function ajouterJoursISO(dateStr, jours) {
+      const d = dateStr ? new Date(dateStr + "T00:00:00") : new Date();
+      d.setDate(d.getDate() + jours);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function etatAbonne(abo) {
+      const today = new Date(aujourdhuiISO() + "T00:00:00");
+      const fin = new Date(abo.fin + "T00:00:00");
+      const diff = Math.round((fin - today) / (1000 * 60 * 60 * 24));
+      if (diff < 0) return { key: "exp", label: "Expiré", diff };
+      if (diff <= 3) return { key: "soon", label: `Expire dans ${diff} j`, diff };
+      return { key: "ok", label: "Actif", diff };
+    }
+
+    function ouvrirOnglet(nom) {
+      document.getElementById("tab-btn-caisse").classList.toggle("active", nom === "caisse");
+      document.getElementById("tab-btn-abonnes").classList.toggle("active", nom === "abonnes");
+      document.getElementById("panel-caisse").classList.toggle("active", nom === "caisse");
+      document.getElementById("panel-abonnes").classList.toggle("active", nom === "abonnes");
+    }
+
+    function majTarif() {
+      const sel = document.getElementById("cat");
+      const opt = sel.options[sel.selectedIndex];
+      const price = opt.getAttribute("data-price") || 300;
+      if (!document.getElementById("quick-abo").value) {
+        document.getElementById("tarif").value = price;
+      }
+      majApercu();
+    }
+
+    function remplirDepuisAbonne() {
+      const id = document.getElementById("quick-abo").value;
+      const btn = document.getElementById("btn-submit-entry");
+      if (!id) {
+        document.getElementById("paiement").disabled = false;
+        document.getElementById("tarif").disabled = false;
+        btn.textContent = "Enregistrer & Imprimer Ticket";
+        majTarif();
+        return;
+      }
+      const abo = abonnes.find(a => a.id === id);
+      if (!abo) return;
+      document.getElementById("cat").value = abo.cat;
+      document.getElementById("plaque").value = `${abo.nom}${abo.plaque ? " - " + abo.plaque : ""}`;
+      document.getElementById("client-tel").value = abo.tel || "";
+      document.getElementById("tarif").value = 0;
+      document.getElementById("tarif").disabled = true;
+      document.getElementById("paiement").value = "Espèces";
+      document.getElementById("paiement").disabled = true;
+      btn.textContent = "Enregistrer entrée Abonné (0 F)";
+      majApercu();
+    }
+
+    function genererHtmlTicket(e, isRecu = false) {
+      const nomParking = (cfg.parkingName || "TRACKER PARKING").trim().toUpperCase();
+      const footer = (cfg.footerMsg || "").trim();
+      const stub = cfg.withStub && !isRecu;
+      const titre = isRecu ? "REÇU DE SORTIE" : (e.isAbo ? "TICKET ABONNÉ" : "TICKET D'ENTRÉE");
+      const modeAff = e.isAbo ? "ABONNÉ (0 F)" : e.mode;
+      const montantAff = e.isAbo ? "0 F (Abonné)" : fmtF(isRecu ? e.total : e.tarif);
+
+      let html = `
+        <div class="t-center t-big">${escapeHtml(nomParking)}</div>
+        <div class="t-center">${titre}</div>
+        <div class="t-line"></div>
+        <div class="t-row"><span>Ticket :</span><span class="t-bold">#${escapeHtml(e.num)}</span></div>
+        <div class="t-row"><span>Entrée :</span><span>${fmtDateHeure(e.entree)}</span></div>
+        ${isRecu && e.sortie ? `<div class="t-row"><span>Sortie :</span><span>${fmtDateHeure(e.sortie)}</span></div>` : ""}
+        <div class="t-row"><span>Catégorie :</span><span>${escapeHtml(e.cat)}</span></div>
+        <div class="t-row"><span>Chauffeur :</span><span class="t-bold">${escapeHtml(e.plaque)}</span></div>
+        <div class="t-line"></div>
+        ${isRecu && !e.isAbo ? `<div class="t-row"><span>Nuits :</span><span>${e.nuits || 1} x ${fmtF(e.tarif)}</span></div>` : ""}
+        <div class="t-row t-bold"><span>Montant :</span><span>${montantAff}</span></div>
+        <div class="t-row"><span>Paiement :</span><span>${escapeHtml(modeAff)}</span></div>
+        ${footer ? `<div class="t-line"></div><div class="t-center">${escapeHtml(footer)}</div>` : ""}
+      `;
+
+      if (stub) {
+        html += `
+          <div class="t-cut">✂ - - - SOUCHE PARKING - - -</div>
+          <div class="t-row"><span>Ticket :</span><span class="t-bold">#${escapeHtml(e.num)}</span></div>
+          <div class="t-row"><span>Entrée :</span><span>${fmtDateHeure(e.entree)}</span></div>
+          <div class="t-row"><span>Véhicule :</span><span>${escapeHtml(e.cat)}</span></div>
+          <div class="t-row"><span>Chauffeur :</span><span class="t-bold">${escapeHtml(e.plaque)}</span></div>
+          ${e.tel ? `<div class="t-row"><span>Tél. client :</span><span class="t-bold">${escapeHtml(e.tel)}</span></div>` : ""}
+          <div class="t-row"><span>Statut :</span><span>${escapeHtml(modeAff)}</span></div>
+        `;
+      }
+      return html;
+    }
+
+    function genererHtmlRecuAbo(abo) {
+      const nomParking = (cfg.parkingName || "TRACKER PARKING").trim().toUpperCase();
+      const footer = (cfg.footerMsg || "").trim();
+      return `
+        <div class="t-center t-big">${escapeHtml(nomParking)}</div>
+        <div class="t-center">REÇU D'ABONNEMENT</div>
+        <div class="t-line"></div>
+        <div class="t-row"><span>Abonné :</span><span class="t-bold">${escapeHtml(abo.nom)}</span></div>
+        ${abo.plaque ? `<div class="t-row"><span>Plaque :</span><span>${escapeHtml(abo.plaque)}</span></div>` : ""}
+        <div class="t-row"><span>Catégorie :</span><span>${escapeHtml(abo.cat)}</span></div>
+        ${abo.tel ? `<div class="t-row"><span>Téléphone :</span><span>${escapeHtml(abo.tel)}</span></div>` : ""}
+        <div class="t-line"></div>
+        <div class="t-row"><span>Début :</span><span>${fmtDateFR(abo.debut)}</span></div>
+        <div class="t-row t-bold"><span>Expire le :</span><span>${fmtDateFR(abo.fin)}</span></div>
+        <div class="t-row t-bold"><span>Montant :</span><span>${fmtF(abo.montant)}</span></div>
+        <div class="t-row"><span>Paiement :</span><span>${escapeHtml(abo.mode)}</span></div>
+        ${footer ? `<div class="t-line"></div><div class="t-center">${escapeHtml(footer)}</div>` : ""}
+      `;
+    }
+
+    function imprimerHtml(html) {
+      const zone = document.getElementById("ticket-print");
+      zone.innerHTML = html;
+      window.print();
+    }
+
+    function majApercu() {
+      const isAbo = !!document.getElementById("quick-abo").value;
+      const fake = {
+        num: String(seq).padStart(4, "0"),
+        entree: new Date().toISOString(),
+        cat: document.getElementById("cat").value,
+        plaque: document.getElementById("plaque").value.trim() || "AB 1234 CI",
+        tel: document.getElementById("client-tel").value.trim(),
+        tarif: isAbo ? 0 : (parseInt(document.getElementById("tarif").value, 10) || 0),
+        mode: document.getElementById("paiement").value,
+        isAbo
+      };
+      document.getElementById("ticket-preview").innerHTML = genererHtmlTicket(fake, false);
+    }
+
+    function ajouterEntree(imprimer) {
+      const aboId = document.getElementById("quick-abo").value;
+      const isAbo = !!aboId;
+      const plaque = document.getElementById("plaque").value.trim() || "Sans plaque";
+      const cat = document.getElementById("cat").value;
+      const tel = document.getElementById("client-tel").value.trim();
+      const tarif = isAbo ? 0 : (parseInt(document.getElementById("tarif").value, 10) || 0);
+      const mode = isAbo ? "Abonné" : document.getElementById("paiement").value;
+      const paye = isAbo ? true : (mode !== "Au matin");
+
+      const entry = {
+        id: "e_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        num: String(seq).padStart(4, "0"),
+        cat,
+        plaque,
+        tel,
+        tarif,
+        mode,
+        paye,
+        isAbo,
+        entree: new Date().toISOString(),
+        sortie: null,
+        nuits: 1,
+        total: paye ? tarif : 0,
+        statut: "present"
+      };
+      seq++;
+      entries.unshift(entry);
+      sauver();
+
+      document.getElementById("quick-abo").value = "";
+      document.getElementById("plaque").value = "";
+      document.getElementById("client-tel").value = "";
+      document.getElementById("tarif").disabled = false;
+      document.getElementById("paiement").disabled = false;
+      document.getElementById("btn-submit-entry").textContent = "Enregistrer & Imprimer Ticket";
+      majTarif();
+      afficher();
+
+      if (imprimer) {
+        imprimerHtml(genererHtmlTicket(entry, false));
+      }
+    }
+
+    function ouvrirDepart(id) {
+      const e = entries.find(x => x.id === id);
+      if (!e) return;
+      currentDepartId = id;
+      document.getElementById("modal-title").textContent = `Départ #${e.num}`;
+      document.getElementById("modal-desc").textContent = `${e.cat} — ${e.plaque}`;
+
+      const extra = document.getElementById("modal-extra-fields");
+      if (e.isAbo) {
+        extra.style.display = "none";
+      } else {
+        extra.style.display = "block";
+        const heures = (Date.now() - new Date(e.entree).getTime()) / (1000 * 60 * 60);
+        const nuitsEst = Math.max(1, Math.ceil(heures / 24));
+        document.getElementById("modal-nuits").value = nuitsEst;
+        document.getElementById("modal-mode").value = (e.mode && e.mode !== "Au matin") ? e.mode : "Espèces";
+        majTotalDepart();
+      }
+      document.getElementById("modal-depart").classList.add("open");
+    }
+
+    function majTotalDepart() {
+      const e = entries.find(x => x.id === currentDepartId);
+      if (!e) return;
+      const n = Math.max(1, parseInt(document.getElementById("modal-nuits").value, 10) || 1);
+      document.getElementById("modal-total").textContent = fmtF(n * e.tarif);
+    }
+
+    function fermerModal() {
+      currentDepartId = null;
+      document.getElementById("modal-depart").classList.remove("open");
+    }
+
+    function confirmerDepart(imprimer) {
+      const e = entries.find(x => x.id === currentDepartId);
+      if (!e) return;
+      e.sortie = new Date().toISOString();
+      e.statut = "out";
+      if (!e.isAbo) {
+        const n = Math.max(1, parseInt(document.getElementById("modal-nuits").value, 10) || 1);
+        e.nuits = n;
+        e.total = n * e.tarif;
+        e.paye = true;
+        e.mode = document.getElementById("modal-mode").value;
+      } else {
+        e.nuits = 1;
+        e.total = 0;
+        e.paye = true;
+      }
+      sauver();
+      fermerModal();
+      afficher();
+
+      if (imprimer) {
+        imprimerHtml(genererHtmlTicket(e, true));
+      }
+    }
+
+    function reimprimer(id, isRecu) {
+      const e = entries.find(x => x.id === id);
+      if (!e) return;
+      imprimerHtml(genererHtmlTicket(e, isRecu));
+    }
+
+    /* EXPORT EXCEL / CSV */
+    function csvCell(v) {
+      const s = String(v === null || v === undefined ? "" : v).replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function exporterCSV() {
+      if (!entries.length && !abonnes.length) {
+        alert("Aucune donnée à exporter pour le moment.");
+        return;
+      }
+      const sep = ";";
+      const lines = [];
+      lines.push(["Ticket", "Statut", "Catégorie", "Plaque / Chauffeur", "Téléphone (souche)", "Abonné", "Date Entrée", "Date Sortie", "Nuits", "Tarif / nuit (F CFA)", "Total (F CFA)", "Mode de paiement", "Payé"].map(csvCell).join(sep));
+
+      let totalEncaisse = 0;
+      let totalAttente = 0;
+      const parMode = { "Espèces": 0, "Wave": 0, "Orange Money": 0, "MTN MoMo": 0, "Moov Money": 0 };
+
+      entries.forEach(e => {
+        const m = e.isAbo ? 0 : (e.statut === "out" ? (e.total || 0) : (e.tarif || 0));
+        if (!e.isAbo) {
+          if (e.paye) {
+            totalEncaisse += m;
+            if (parMode[e.mode] !== undefined) parMode[e.mode] += m;
+          } else {
+            totalAttente += m;
+          }
+        }
+        lines.push([
+          "#" + e.num,
+          e.statut === "out" ? "Sorti" : "Présent",
+          e.cat,
+          e.plaque,
+          e.tel || "",
+          e.isAbo ? "Oui" : "Non",
+          fmtDateHeure(e.entree),
+          e.sortie ? fmtDateHeure(e.sortie) : "",
+          e.nuits || 1,
+          e.isAbo ? 0 : (e.tarif || 0),
+          m,
+          e.isAbo ? "Abonné" : e.mode,
+          e.paye ? "Oui" : "Non"
+        ].map(csvCell).join(sep));
+      });
+
+      lines.push("");
+      lines.push(["RÉSUMÉ DE CAISSE", "Montant (F CFA)"].map(csvCell).join(sep));
+      lines.push(["Total encaissé (passages)", totalEncaisse].map(csvCell).join(sep));
+      lines.push(["Reste à payer au matin", totalAttente].map(csvCell).join(sep));
+      Object.entries(parMode).forEach(([k, v]) => {
+        lines.push([k, v].map(csvCell).join(sep));
+      });
+
+      const bom = "\uFEFF";
+      const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 16).replace("T", "_").replace(":", "h");
+      a.href = url;
+      a.download = `caisse-parking_${stamp}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function resetJour() {
+      if (entries.length) {
+        const veuxExport = confirm("Veux-tu d'abord télécharger l'archive Excel (CSV) avant de vider la caisse ?");
+        if (veuxExport) exporterCSV();
+      }
+      if (!confirm("Confirmer la réinitialisation de la caisse ? (Les passages du jour seront effacés, mais vos abonnés sont conservés.)")) return;
+      entries = [];
+      seq = 1;
+      sauver();
+      afficher();
+    }
+
+    /* ABONNÉS */
+    function calculerFinAbo() {
+      const debut = document.getElementById("abo-debut").value;
+      if (debut) {
+        document.getElementById("abo-fin").value = ajouterJoursISO(debut, 30);
+      }
+    }
+
+    function ajouterAbonne(imprimer) {
+      const nom = document.getElementById("abo-nom").value.trim();
+      if (!nom) {
+        alert("Entre le nom du chauffeur pour ajouter un abonné.");
+        return;
+      }
+      const abo = {
+        id: "a_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        nom,
+        plaque: document.getElementById("abo-plaque").value.trim(),
+        cat: document.getElementById("abo-cat").value,
+        tel: document.getElementById("abo-tel").value.trim(),
+        montant: parseInt(document.getElementById("abo-montant").value, 10) || 0,
+        mode: document.getElementById("abo-paiement").value,
+        debut: document.getElementById("abo-debut").value || aujourdhuiISO(),
+        fin: document.getElementById("abo-fin").value || ajouterJoursISO(aujourdhuiISO(), 30)
+      };
+      abonnes.unshift(abo);
+      sauver();
+
+      document.getElementById("abo-nom").value = "";
+      document.getElementById("abo-plaque").value = "";
+      document.getElementById("abo-tel").value = "";
+      afficher();
+
+      if (imprimer) {
+        imprimerHtml(genererHtmlRecuAbo(abo));
+      }
+    }
+
+    function renouvelerAbonne(id) {
+      const abo = abonnes.find(a => a.id === id);
+      if (!abo) return;
+      const base = (abo.fin && abo.fin >= aujourdhuiISO()) ? abo.fin : aujourdhuiISO();
+      abo.debut = base;
+      abo.fin = ajouterJoursISO(base, 30);
+      sauver();
+      afficher();
+      if (confirm(`Abonnement de ${abo.nom} prolongé jusqu'au ${fmtDateFR(abo.fin)}. Imprimer le reçu ?`)) {
+        imprimerHtml(genererHtmlRecuAbo(abo));
+      }
+    }
+
+    function imprimerAbo(id) {
+      const abo = abonnes.find(a => a.id === id);
+      if (!abo) return;
+      imprimerHtml(genererHtmlRecuAbo(abo));
+    }
+
+    function supprimerAbonne(id) {
+      const abo = abonnes.find(a => a.id === id);
+      if (!abo) return;
+      if (!confirm(`Supprimer l'abonné ${abo.nom} ?`)) return;
+      abonnes = abonnes.filter(a => a.id !== id);
+      sauver();
+      afficher();
+    }
+
+    /* SYNCHRO FIREBASE FIRESTORE (TEMPS RÉEL) */
+    function majBadgeSync(etat, texte) {
+      const dot = document.getElementById("sync-dot");
+      const lbl = document.getElementById("sync-label");
+      dot.className = "sync-dot" + (etat ? " " + etat : "");
+      lbl.textContent = texte;
+      const msg = document.getElementById("sync-status-msg");
+      if (msg) msg.textContent = `État : ${texte}`;
+    }
+
+    function parserFirebaseConfig(raw) {
+      if (!raw || !raw.trim()) return null;
+      let txt = raw.trim();
+      const firstBrace = txt.indexOf("{");
+      const lastBrace = txt.lastIndexOf("}");
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        txt = txt.slice(firstBrace, lastBrace + 1);
+      }
+      try {
+        return JSON.parse(txt);
+      } catch (e) {
+        // Convertir un objet JS Firebase classique (clés sans guillemets) en JSON
+        const jsonLike = txt
+          .replace(/\/\/.*$/gm, "")
+          .replace(/,\s*}/g, "}")
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'/g, '"');
+        return JSON.parse(jsonLike);
+      }
+    }
+
+    function ouvrirSyncModal() {
+      document.getElementById("cfg-parking-name").value = cfg.parkingName || "TRACKER PARKING";
+      document.getElementById("cfg-parking-code").value = syncCfg.parkingCode || "parking-principal";
+      document.getElementById("cfg-fb-paste").value = syncCfg.firebaseConfig ? JSON.stringify(syncCfg.firebaseConfig, null, 2) : "";
+      document.getElementById("modal-sync").classList.add("open");
+    }
+
+    function fermerSyncModal() {
+      document.getElementById("modal-sync").classList.remove("open");
+    }
+
+    function sauverEtActiverSync() {
+      const name = document.getElementById("cfg-parking-name").value.trim() || "TRACKER PARKING";
+      cfg.parkingName = name;
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      document.getElementById("app-title-text").textContent = name;
+      majApercu();
+
+      const code = (document.getElementById("cfg-parking-code").value.trim() || "parking-principal")
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]/g, "-");
+      const rawFb = document.getElementById("cfg-fb-paste").value.trim();
+
+      if (!rawFb) {
+        syncCfg = { enabled: false, parkingCode: code, firebaseConfig: null };
+        localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
+        arreterFirebase();
+        majBadgeSync("", "Local");
+        fermerSyncModal();
+        return;
+      }
+
+      try {
+        const parsed = parserFirebaseConfig(rawFb);
+        if (!parsed || !parsed.apiKey || !parsed.projectId) {
+          throw new Error("Il manque apiKey ou projectId.");
+        }
+        syncCfg = { enabled: true, parkingCode: code, firebaseConfig: parsed };
+        localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
+        demarrerFirebase();
+        fermerSyncModal();
+      } catch (err) {
+        alert("Configuration Firebase invalide. Vérifie que tu as bien copié tout l'objet { apiKey, projectId, ... }.");
+      }
+    }
+
+    function desactiverSync() {
+      syncCfg.enabled = false;
+      localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
+      arreterFirebase();
+      majBadgeSync("", "Local");
+      fermerSyncModal();
+    }
+
+    function arreterFirebase() {
+      if (fbUnsub) {
+        try { fbUnsub(); } catch (e) {}
+        fbUnsub = null;
+      }
+      fbSetDoc = null;
+      fbDocRef = null;
+    }
+
+    async function pousserVersFirebase() {
+      if (!fbSetDoc || !fbDocRef) return;
+      try {
+        await fbSetDoc(fbDocRef, {
+          entries,
+          abonnes,
+          seq,
+          parkingName: cfg.parkingName || "TRACKER PARKING",
+          updatedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        console.warn("Firebase write error:", err);
+        majBadgeSync("err", "Erreur sync");
+      }
+    }
+
+    async function demarrerFirebase() {
+      arreterFirebase();
+      if (!syncCfg.enabled || !syncCfg.firebaseConfig) {
+        majBadgeSync("", "Local");
+        return;
+      }
+      majBadgeSync("wait", "Connexion...");
+      try {
+        const appMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js");
+        const fsMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+
+        const appName = "tp_" + syncCfg.parkingCode;
+        const existing = appMod.getApps().find(a => a.name === appName);
+        const app = existing || appMod.initializeApp(syncCfg.firebaseConfig, appName);
+        const db = fsMod.getFirestore(app);
+        const ref = fsMod.doc(db, "parkings", syncCfg.parkingCode);
+
+        fbSetDoc = fsMod.setDoc;
+        fbDocRef = ref;
+
+        fbUnsub = fsMod.onSnapshot(ref, (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            isApplyingRemote = true;
+            if (Array.isArray(data.entries)) entries = data.entries;
+            if (Array.isArray(data.abonnes)) abonnes = data.abonnes;
+            if (typeof data.seq === "number") seq = data.seq;
+            if (data.parkingName) {
+              cfg.parkingName = data.parkingName;
+              document.getElementById("app-title-text").textContent = data.parkingName;
+            }
+            sauver(false);
+            afficher();
+            majApercu();
+            isApplyingRemote = false;
+          } else {
+            pousserVersFirebase();
+          }
+          majBadgeSync("on", `En direct (${syncCfg.parkingCode})`);
+        }, (err) => {
+          console.warn("Firebase snapshot error:", err);
+          majBadgeSync("err", "Sync hors ligne");
+        });
+      } catch (err) {
+        console.warn("Firebase load error:", err);
+        majBadgeSync("err", "Hors ligne");
+      }
+    }
+
+    function afficher() {
+      const presents = entries.filter(e => e.statut === "present");
+      const outs = entries.filter(e => e.statut === "out");
+
+      let encaisse = 0;
+      let attente = 0;
+      const parMode = { "Espèces": 0, "Wave": 0, "Orange Money": 0, "MTN MoMo": 0, "Moov Money": 0 };
+
+      entries.forEach(e => {
+        if (e.isAbo) return;
+        const m = e.statut === "out" ? (e.total || 0) : (e.tarif || 0);
+        if (e.paye) {
+          encaisse += m;
+          if (parMode[e.mode] !== undefined) parMode[e.mode] += m;
+        } else {
+          attente += m;
+        }
+      });
+
+      document.getElementById("stat-present").textContent = presents.length;
+      document.getElementById("stat-out").textContent = outs.length;
+      document.getElementById("stat-paid").textContent = fmtF(encaisse);
+      document.getElementById("stat-pending").textContent = fmtF(attente);
+      document.getElementById("badge-present").textContent = presents.length;
+      document.getElementById("badge-out").textContent = outs.length;
+
+      document.getElementById("modes-summary").innerHTML = Object.entries(parMode)
+        .map(([k, v]) => `<div class="mode-pill"><strong>${k} :</strong> ${fmtF(v)}</div>`)
+        .join("");
+
+      const tbodyP = document.getElementById("tbody-present");
+      tbodyP.innerHTML = presents.length ? presents.map(e => {
+        let badge = `<span class="badge badge-ok">${escapeHtml(e.mode)}</span>`;
+        if (e.isAbo) badge = `<span class="badge badge-abo">Abonné (0 F)</span>`;
+        else if (!e.paye) badge = `<span class="badge badge-wait">Au matin (${fmtF(e.tarif)})</span>`;
+        return `
+          <tr>
+            <td><strong>#${escapeHtml(e.num)}</strong></td>
+            <td>${escapeHtml(e.cat)}</td>
+            <td>${escapeHtml(e.plaque)}</td>
+            <td>${escapeHtml(e.tel || "-")}</td>
+            <td>${fmtDateHeure(e.entree)}</td>
+            <td>${badge}</td>
+            <td class="actions">
+              <button class="btn-success" onclick="ouvrirDepart('${e.id}')">Départ</button>
+              <button class="btn-small" onclick="reimprimer('${e.id}', false)">Ticket</button>
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Aucun véhicule présent.</td></tr>`;
+
+      const tbodyO = document.getElementById("tbody-out");
+      tbodyO.innerHTML = outs.length ? outs.map(e => `
+        <tr>
+          <td><strong>#${escapeHtml(e.num)}</strong></td>
+          <td>${escapeHtml(e.cat)}</td>
+          <td>${escapeHtml(e.plaque)}</td>
+          <td>${e.nuits || 1} nuit(s)</td>
+          <td><strong>${e.isAbo ? "0 F" : fmtF(e.total)}</strong></td>
+          <td><span class="badge ${e.isAbo ? "badge-abo" : "badge-ok"}">${escapeHtml(e.isAbo ? "Abonné" : e.mode)}</span></td>
+          <td><button class="btn-small" onclick="reimprimer('${e.id}', true)">Reçu</button></td>
+        </tr>
+      `).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Aucune sortie validée.</td></tr>`;
+
+      let nbActif = 0, nbSoon = 0, nbExp = 0;
+      const quickSelect = document.getElementById("quick-abo");
+      const currentQuick = quickSelect.value;
+      let quickOpts = `<option value="">-- Client de passage normal --</option>`;
+
+      const tbodyA = document.getElementById("tbody-abonnes");
+      tbodyA.innerHTML = abonnes.length ? abonnes.map(a => {
+        const st = etatAbonne(a);
+        if (st.key === "ok") nbActif++;
+        else if (st.key === "soon") { nbActif++; nbSoon++; }
+        else nbExp++;
+
+        if (st.key !== "exp") {
+          quickOpts += `<option value="${a.id}">${escapeHtml(a.nom)} (${escapeHtml(a.cat)})${a.plaque ? " - " + escapeHtml(a.plaque) : ""}</option>`;
+        }
+
+        const badgeCls = st.key === "ok" ? "badge-ok" : (st.key === "soon" ? "badge-wait" : "badge-exp");
+        return `
+          <tr>
+            <td><strong>${escapeHtml(a.nom)}</strong>${a.plaque ? `<br><span style="color:var(--muted);font-size:0.78rem;">${escapeHtml(a.plaque)}</span>` : ""}</td>
+            <td>${escapeHtml(a.cat)}</td>
+            <td>${escapeHtml(a.tel || "-")}</td>
+            <td>${fmtDateFR(a.debut)} → <strong>${fmtDateFR(a.fin)}</strong></td>
+            <td><span class="badge ${badgeCls}">${st.label}</span></td>
+            <td class="actions">
+              <button class="btn-success" onclick="renouvelerAbonne('${a.id}')">+30 j</button>
+              <button class="btn-small" onclick="imprimerAbo('${a.id}')">Reçu</button>
+              <button class="btn-danger" onclick="supprimerAbonne('${a.id}')">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">Aucun abonné enregistré.</td></tr>`;
+
+      quickSelect.innerHTML = quickOpts;
+      if (currentQuick && abonnes.some(a => a.id === currentQuick && etatAbonne(a).key !== "exp")) {
+        quickSelect.value = currentQuick;
+      }
+
+      document.getElementById("abo-count-tab").textContent = abonnes.length;
+      document.getElementById("abo-stat-total").textContent = abonnes.length;
+      document.getElementById("abo-stat-actif").textContent = nbActif;
+      document.getElementById("abo-stat-soon").textContent = nbSoon;
+      document.getElementById("abo-stat-exp").textContent = nbExp;
+    }
+
+    // Init
+    document.getElementById("app-title-text").textContent = cfg.parkingName || "Tracker Parking";
+    document.getElementById("footer-msg").value = cfg.footerMsg || "";
+    document.getElementById("with-stub").checked = cfg.withStub !== false;
+    document.getElementById("abo-debut").value = aujourdhuiISO();
+    calculerFinAbo();
+    majApercu();
+    afficher();
+    if (syncCfg.enabled && syncCfg.firebaseConfig) {
+      demarrerFirebase();
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
